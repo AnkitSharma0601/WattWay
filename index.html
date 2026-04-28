@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VOLT — EV Charging Navigator</title>
+    <meta name="description" content="Plan optimal EV trips across cities with battery-aware routing and live charging stops." />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%E2%9A%A1%3C/text%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <!-- Animated background blobs -->
+    <div class="bg-aurora">
+      <div class="blob blob-1"></div>
+      <div class="blob blob-2"></div>
+      <div class="blob blob-3"></div>
+      <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header glass">
+      <nav class="header-meta header-meta-left">
+        <div class="meta-item">
+          <span class="dot"></span>
+          <span>Live network</span>
+        </div>
+      </nav>
+
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M13 2L4.5 13.5h6L9 22l9.5-12h-6L14 2H13z" fill="url(#g1)" />
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#7ff04a" />
+                <stop offset="1" stop-color="#337418" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>WattWay</h1>
+          <p>EV route &amp; charging planner</p>
+        </div>
+      </div>
+
+      <nav class="header-meta header-meta-right">
+        <div class="meta-item">
+          <span id="header-stations">0</span>
+          <span class="muted">stations</span>
+        </div>
+        <div class="meta-item">
+          <span id="header-cities">0</span>
+          <span class="muted">cities</span>
+        </div>
+      </nav>
+    </header>
+
+    <main class="layout">
+      <!-- Left column: Inputs + Result -->
+      <aside class="col col-left">
+        <!-- Input Panel -->
+        <section class="glass card input-panel" aria-label="Trip configuration">
+          <div class="card-header">
+            <h2>Plan your trip</h2>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>From</span>
+              <div class="select-wrap">
+                <select id="source"></select>
+                <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </label>
+
+            <label class="field">
+              <span>To</span>
+              <div class="select-wrap">
+                <select id="destination"></select>
+                <svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </div>
+            </label>
+
+            <button class="ghost-btn" id="swap-btn" type="button" title="Swap source and destination">
+              <svg viewBox="0 0 24 24" width="16" height="16"><path d="M7 7h11l-3-3M17 17H6l3 3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Swap
+            </button>
+
+            <label class="field full">
+              <span>Battery <em id="battery-val">80%</em></span>
+              <input type="range" id="battery" min="5" max="100" value="80" />
+              <div class="battery-indicator">
+                <div class="battery-fill" id="battery-fill"></div>
+              </div>
+            </label>
+
+            <label class="field">
+              <span>Max range (km)</span>
+              <input type="number" id="range" min="50" max="800" value="300" />
+            </label>
+
+            <label class="field">
+              <span>Charging time (min)</span>
+              <input type="number" id="charge-time" min="5" max="180" value="30" />
+            </label>
+
+            <label class="field">
+              <span>Avg speed (km/h)</span>
+              <input type="number" id="avg-speed" min="30" max="160" value="80" />
+            </label>
+
+            <label class="field switch-field">
+              <span>Prefer fewer stops</span>
+              <button class="switch" id="prefer-stops" type="button" aria-pressed="false">
+                <span class="thumb"></span>
+              </button>
+            </label>
+          </div>
+
+          <button class="cta" id="find-btn">
+            <span class="cta-bg"></span>
+            <span class="cta-content">
+              <svg viewBox="0 0 24 24" width="20" height="20"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor"/></svg>
+              Find optimal route
+            </span>
+          </button>
+        </section>
+
+        <!-- Result Panel -->
+        <section class="glass card result-panel" id="result-panel" aria-label="Trip results">
+          <div class="card-header">
+            <h2>Journey summary</h2>
+            <span class="status-pill" id="status-pill">Idle</span>
+          </div>
+
+          <div class="result-empty" id="result-empty">
+            <div class="empty-icon">
+              <svg viewBox="0 0 24 24" width="32" height="32"><path d="M12 2L2 22h20L12 2zm0 6l6 12H6l6-12z" fill="currentColor" opacity=".25"/></svg>
+            </div>
+            <p>Set your trip and tap <strong>Find optimal route</strong>.</p>
+          </div>
+
+          <div class="result-content" id="result-content" hidden>
+            <div class="metrics">
+              <div class="metric m-distance">
+                <span class="metric-label">Distance</span>
+                <span class="metric-value"><span id="m-distance">0</span><em>km</em></span>
+              </div>
+              <div class="metric m-time">
+                <span class="metric-label">Total time</span>
+                <span class="metric-value"><span id="m-time">0</span><em>h</em></span>
+              </div>
+              <div class="metric m-stops">
+                <span class="metric-label">Charging stops</span>
+                <span class="metric-value"><span id="m-stops">0</span></span>
+              </div>
+              <div class="metric m-battery">
+                <span class="metric-label">Battery left</span>
+                <span class="metric-value"><span id="m-battery">0</span><em>%</em></span>
+              </div>
+            </div>
+
+            <div class="time-breakdown">
+              <div class="bar-label">
+                <span><span class="dot dot-drive"></span>Driving</span>
+                <span id="t-drive">0 min</span>
+              </div>
+              <div class="bar">
+                <div class="bar-fill drive" id="bar-drive"></div>
+                <div class="bar-fill charge" id="bar-charge"></div>
+              </div>
+              <div class="bar-label">
+                <span><span class="dot dot-charge"></span>Charging</span>
+                <span id="t-charge">0 min</span>
+              </div>
+            </div>
+
+            <div class="path-list">
+              <h3>Route</h3>
+              <ol id="path-steps"></ol>
+            </div>
+
+            <button class="trip-btn" id="start-trip-btn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path d="M5 4l14 8-14 8V4z" fill="currentColor"/>
+              </svg>
+              <span class="trip-btn-label">Start trip simulation</span>
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right column: Map + Logs -->
+      <section class="col col-right">
+        <section class="glass card map-card">
+          <div class="card-header">
+            <h2>Network map</h2>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-dot lg-city"></span>City</span>
+              <span class="legend-item"><span class="legend-dot lg-station"></span>Charging station</span>
+              <span class="legend-item"><span class="legend-dot lg-route"></span>Active route</span>
+            </div>
+          </div>
+          <div class="map-wrap" id="map-wrap">
+            <svg id="map" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="map-tooltip" id="map-tooltip" hidden></div>
+            <div class="map-loader" id="map-loader" hidden>
+              <div class="spinner"></div>
+              <span>Computing optimal route…</span>
+            </div>
+          </div>
+        </section>
+
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>Pure HTML · CSS · JS</span>
+      <span>Modified Dijkstra over (city, battery) state space</span>
+    </footer>
+
+    <script src="./script.js" type="module"></script>
+  </body>
+</html>
